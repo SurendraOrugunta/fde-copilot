@@ -15,6 +15,11 @@ SYSTEM_PROMPT = (
     "Use simple English. No introduction, no summary, no bold text."
 )
 question = "A customer gets HTTP 403 when calling our API. What should I check first?"
+
+if question == "":
+    print("Please type a question.")
+    exit(1)
+
 try:
     response = client.messages.create(
         model=MODEL,
@@ -34,11 +39,18 @@ except anthropic.APIConnectionError:
 except anthropic.AuthenticationError:
     print("401: Authentication failed. Check your API key.")
     exit(1)
+except anthropic.RateLimitError:
+    print("429: Rate limit exceeded. Slow down your requests.")
+    exit(1)
+
+except anthropic.APIStatusError as e:
+    print("API error", e.status_code, ":", e.message)
+    exit(1)
 
 for block in response.content:
     if block.type == "text":
         print(block.text)
-        
+
 
 print("model", response.model)
 print("Tokens in:", response.usage.input_tokens, "| out:", response.usage.output_tokens)
