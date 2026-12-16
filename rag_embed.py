@@ -15,6 +15,7 @@ docs = [
 ]
 
 question = "my locator cannot find the button"
+#question = "how do I reset my password"
 
 SYSTEM_PROMPT = (
     "You are a Testsigma support assistant. "
@@ -36,15 +37,21 @@ best_index = int(scores.argmax())                # position of the highest score
 best_doc = docs[best_index]                      # 2
 print("Best match:", best_doc)
 
-prompt = "Document: " + best_doc + "\nQuestion: " + question   # 3
+best_score = float(scores[best_index])
+THRESHOLD = 0.35                                   # 1: pick a number between 0.28 and 0.45
 
-response = client.messages.create(
-    model=MODEL,
-    max_tokens=200,
-    system=SYSTEM_PROMPT,
-    messages=[{"role": "user", "content": prompt}],
-)
+if best_score < THRESHOLD:
+    print("No matching doc (score", round(best_score, 2), "). Connecting you to a support engineer.")
+else:
+    prompt = "Document: " + best_doc + "\nQuestion: " + question
 
-for block in response.content:
-    if block.type == "text":
-        print("Answer:", block.text)
+    response = client.messages.create(
+        model=MODEL,
+        max_tokens=200,
+        system=SYSTEM_PROMPT,
+        messages=[{"role": "user", "content": prompt}],
+    )
+
+    for block in response.content:
+        if block.type == "text":
+            print("Answer:", block.text)
