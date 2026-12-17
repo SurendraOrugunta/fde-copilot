@@ -1,0 +1,11 @@
+Login and API keys: If you see Error 401, your API key is invalid or expired. Go to Settings > API Keys and create a new key. Old keys stop working right away.
+
+Rate limits: Error 429 means too many requests. Wait 60 seconds and retry. Plans with higher limits are available.
+
+Test timeouts: If a test step times out, increase the step timeout in Test Settings > Timeouts. The default is 30 seconds.
+
+Element not found: If an element is not found, use a stable locator, like an ID, instead of XPath. Add a wait step if the page loads slowly.
+
+Password reset: To reset your password, click "Forgot password" on the login page. You will get a reset link by email. The link expires in 24 hours.
+
+Parallel runs: To run tests in parallel, create a test plan and set the number of parallel sessions. The number of parallel sessions depends on your plan.
