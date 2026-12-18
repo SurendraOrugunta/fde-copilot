@@ -14,7 +14,7 @@ SYSTEM_PROMPT = (
     "Answer ONLY using the document given. "
     "If the document does not answer the question, reply exactly: I don't know. "
     "Speak directly to the customer. Don't mention the document. "
-    "Max 30 words."
+    "Answer in 1 or 2 short sentences, max 20 words."
 )
 
 db = chromadb.PersistentClient(path="chroma_db")
