@@ -7,7 +7,7 @@ load_dotenv()
 client = Anthropic()
 MODEL = "claude-haiku-5-5"
 embedder = SentenceTransformer("all-MiniLM-L6-v2")
-THRESHOLD = 0.35
+THRESHOLD = 0.30
 
 SYSTEM_PROMPT = (
     "You are a Testsigma support assistant. "
