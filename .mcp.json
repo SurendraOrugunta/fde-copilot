@@ -1,0 +1,9 @@
+{
+  "mcpServers": {
+    "fde-copilot": {
+      "type": "stdio",
+      "command": "/Users/surendra/Projects/fde-copilot/.venv/bin/python",
+      "args": ["/Users/surendra/Projects/fde-copilot/mcp_server.py"]
+    }
+  }
+}
