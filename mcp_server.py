@@ -1,19 +1,22 @@
+from pathlib import Path
 import sqlite3
-from mcp.server import MCPServer
-
 import chromadb
+from mcp.server import MCPServer
 from sentence_transformers import SentenceTransformer
 
-embedder = SentenceTransformer("all-MiniLM-L6-v2")
-collection = chromadb.PersistentClient(path="chroma_db").get_collection(name="help_docs")
-THRESHOLD = 0.30
+BASE_DIR = Path(__file__).parent                # 1: the FOLDER that contains this file
+DB_PATH = BASE_DIR / "fde.db"
+CHROMA_PATH = BASE_DIR / "chroma_db"
 
+embedder = SentenceTransformer("all-MiniLM-L6-v2")
+collection = chromadb.PersistentClient(path=str(CHROMA_PATH)).get_collection(name="help_docs")
+THRESHOLD = 0.30
 mcp = MCPServer("fde-copilot")                  # the server's name
 
 @mcp.tool()                                     # this line turns the function into an MCP tool
 def get_ticket_details(ticket_id: str) -> dict:
     """Get the priority, category and summary of a support ticket by its ID, for example T-101."""
-    conn = sqlite3.connect("fde.db")
+    conn = sqlite3.connect(DB_PATH)
     cursor = conn.execute(
         "SELECT ticket_id, priority, category, summary FROM triaged_tickets WHERE ticket_id = ?",
         (ticket_id,),
