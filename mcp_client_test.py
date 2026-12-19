@@ -12,5 +12,7 @@ async def main():
 
         result = await client.call_tool("get_ticket_details", {"ticket_id": "T-102"})
         print("Result:", result.content[0].text)
+        result = await client.call_tool("search_help_docs", {"query": "reset password"})
+        print("Result:", result.content[0].text)
 
 asyncio.run(main())
