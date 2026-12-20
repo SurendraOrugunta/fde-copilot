@@ -1,0 +1,118 @@
+import json
+import sqlite3
+from pathlib import Path
+
+import chromadb
+from anthropic import Anthropic
+from dotenv import load_dotenv
+from sentence_transformers import SentenceTransformer
+
+BASE_DIR = Path(__file__).parent
+DB_PATH = BASE_DIR / "fde.db"
+CHROMA_PATH = BASE_DIR / "chroma_db"
+
+load_dotenv()
+client = Anthropic()
+MODEL = "claude-haiku-5-5"
+embedder = SentenceTransformer("all-MiniLM-L6-v2")
+collection = chromadb.PersistentClient(path=str(CHROMA_PATH)).get_collection(name="help_docs")
+THRESHOLD = 0.30
+MAX_ROUNDS = 5
+
+SYSTEM_PROMPT = (
+    "You are a support triage agent for Testsigma. "
+    "For each new ticket: first search the help docs, then save the ticket with save_triaged_ticket. "
+    "Priority rules: P1 = many users blocked or production down. "
+    "P2 = a feature is broken, or there is a workaround. "
+    "P3 = a question or a small issue. "
+    "Never change existing tickets. "
+    "Final answer: plain text, max 3 short sentences, no Markdown."
+)
+
+# ---- Tool 1 (read): help docs from ChromaDB ----
+def search_help_docs(query):
+    vector = embedder.encode(query)
+    results = collection.query(query_embeddings=[vector.tolist()], n_results=1)
+    score = 1 - results["distances"][0][0]
+    if score < THRESHOLD:
+        return {"result": "No matching help article found"}
+    return {"article": results["documents"][0][0], "score": round(score, 2)}
+
+# ---- Tool 2 (write): save a new ticket to SQLite ----
+def save_triaged_ticket(ticket_id, ticket, priority, category, summary):
+    if priority not in ["P1", "P2", "P3"]:
+        return {"error": "Invalid priority: " + priority}
+    conn = sqlite3.connect(DB_PATH)
+    try:
+        conn.execute(
+            "INSERT INTO triaged_tickets (ticket_id, ticket, priority, category, summary) VALUES (?, ?, ?, ?, ?)",
+            (ticket_id, ticket, priority, category, summary),
+        )
+        conn.commit()
+        return {"saved": ticket_id}
+    except sqlite3.IntegrityError:
+        return {"error": "Ticket " + ticket_id + " already exists. Not overwritten."}
+    finally:
+        conn.close()
+
+tools = [
+    {
+        "name": "search_help_docs",
+        "description": "Search the help documentation for how-to and troubleshooting answers.",
+        "input_schema": {
+            "type": "object",
+            "properties": {"query": {"type": "string", "description": "What to search for, in a few words"}},
+            "required": ["query"],
+        },
+    },
+    {
+        "name": "save_triaged_ticket",
+        "description": "Save a NEW triaged ticket to the database. Use it once per ticket, after searching the help docs.",
+        "input_schema": {
+            "type": "object",
+            "properties": {
+                "ticket_id": {"type": "string", "description": "The new ticket ID, like T-104"},
+                "ticket": {"type": "string", "description": "The original customer message"},
+                "priority": {"type": "string", "enum": ["P1", "P2", "P3"]},                       # 1: the only 3 allowed values
+                "category": {"type": "string", "description": "One or two words, like login or timeout"},
+                "summary": {"type": "string", "description": "One short sentence"},
+            },
+            "required": ["ticket_id", "ticket", "priority", "category", "summary"],
+        },
+    },
+]
+
+new_ticket = "New ticket T-104: Our test runs stop after 30 minutes with a timeout error."
+print("Ticket:", new_ticket)
+messages = [{"role": "user", "content": new_ticket}]
+
+for round_number in range(1, MAX_ROUNDS + 1):                  # stop rule 2: safety limit
+    response = client.messages.create(
+        model=MODEL, max_tokens=500, system=SYSTEM_PROMPT, tools=tools, messages=messages,
+    )
+    if response.stop_reason != "tool_use":                            # 2: stop rule 1: Claude is finished
+        break
+
+    messages.append({"role": "assistant", "content": response.content})
+    tool_results = []
+    for block in response.content:
+        if block.type == "tool_use":
+            print("Round", round_number, "→", block.name, block.input)
+            if block.name == "search_help_docs":
+                result = search_help_docs(block.input["query"])
+            elif block.name == "save_triaged_ticket":
+                i = block.input
+                result = save_triaged_ticket(i["ticket_id"], i["ticket"], i["priority"], i["category"], i["summary"])
+            else:
+                result = {"error": "Unknown tool: " + block.name}
+            print("   Result:", result)
+            tool_results.append({
+                "type": "tool_result",
+                "tool_use_id": block.id,
+                "content": json.dumps(result),
+            })
+    messages.append({"role": "user", "content": tool_results})
+
+for block in response.content:
+    if block.type == "text":
+        print("Final answer:", block.text)
