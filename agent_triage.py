@@ -18,6 +18,7 @@ embedder = SentenceTransformer("all-MiniLM-L6-v2")
 collection = chromadb.PersistentClient(path=str(CHROMA_PATH)).get_collection(name="help_docs")
 THRESHOLD = 0.30
 MAX_ROUNDS = 5
+CATEGORIES = ["login", "api", "timeout", "locator", "export", "parallel", "account", "outage", "other"]
 
 SYSTEM_PROMPT = (
     "You are a support triage agent for Testsigma. "
@@ -42,6 +43,8 @@ def search_help_docs(query):
 def save_triaged_ticket(ticket_id, ticket, priority, category, summary):
     if priority not in ["P1", "P2", "P3"]:
         return {"error": "Invalid priority: " + priority}
+    if category not in CATEGORIES:
+        return {"error": "Invalid category: " + category}
     conn = sqlite3.connect(DB_PATH)
     try:
         conn.execute(
@@ -74,7 +77,7 @@ tools = [
                 "ticket_id": {"type": "string", "description": "The new ticket ID, like T-104"},
                 "ticket": {"type": "string", "description": "The original customer message"},
                 "priority": {"type": "string", "enum": ["P1", "P2", "P3"]},                       # 1: the only 3 allowed values
-                "category": {"type": "string", "description": "One or two words, like login or timeout"},
+                "category": {"type": "string", "enum": CATEGORIES},                            # 2: the allowed categories
                 "summary": {"type": "string", "description": "One short sentence"},
             },
             "required": ["ticket_id", "ticket", "priority", "category", "summary"],
@@ -85,6 +88,7 @@ tools = [
 def run_agent(new_ticket):                                            # 1: name it run_agent
     print("Ticket:", new_ticket)
     messages = [{"role": "user", "content": new_ticket}]
+    
 
     for round_number in range(1, MAX_ROUNDS + 1):
         response = client.messages.create(
