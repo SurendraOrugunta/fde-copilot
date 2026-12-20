@@ -84,8 +84,7 @@ tools = [
         },
     },
 ]
-
-def run_agent(new_ticket):                                            # 1: name it run_agent
+def run_agent(new_ticket, ask_human=False):          # 1: the default: don't ask                                          # 1: name it run_agent
     print("Ticket:", new_ticket)
     messages = [{"role": "user", "content": new_ticket}]
     
@@ -106,7 +105,15 @@ def run_agent(new_ticket):                                            # 1: name 
                     result = search_help_docs(block.input["query"])
                 elif block.name == "save_triaged_ticket":
                     i = block.input
-                    result = save_triaged_ticket(i["ticket_id"], i["ticket"], i["priority"], i["category"], i["summary"])
+                    approved = True
+                    if ask_human:
+                        print("   ✋ Agent wants to save:", i["ticket_id"], i["priority"], i["category"], "-", i["summary"])
+                        answer = input("   Approve? (y/n): ")                      # 2: read what the user types
+                        approved = (answer.strip().lower() == "y")
+                    if approved:
+                        result = save_triaged_ticket(i["ticket_id"], i["ticket"], i["priority"], i["category"], i["summary"])
+                    else:
+                        result = {"error": "Rejected by a human reviewer. Not saved."}
                 else:
                     result = {"error": "Unknown tool: " + block.name}
                 print("   Result:", result)
@@ -125,4 +132,4 @@ def run_agent(new_ticket):                                            # 1: name 
     return final_text                                              # 2: send the answer back to the caller
 
 if __name__ == "__main__":
-    run_agent("New ticket T-104: Our test runs stop after 30 minutes with a timeout error.")
+        run_agent("New ticket T-108: Users get a 401 error when calling the API since this morning.", ask_human=True)
