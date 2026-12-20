@@ -82,37 +82,43 @@ tools = [
     },
 ]
 
-new_ticket = "New ticket T-104: Our test runs stop after 30 minutes with a timeout error."
-print("Ticket:", new_ticket)
-messages = [{"role": "user", "content": new_ticket}]
+def run_agent(new_ticket):                                            # 1: name it run_agent
+    print("Ticket:", new_ticket)
+    messages = [{"role": "user", "content": new_ticket}]
 
-for round_number in range(1, MAX_ROUNDS + 1):                  # stop rule 2: safety limit
-    response = client.messages.create(
-        model=MODEL, max_tokens=500, system=SYSTEM_PROMPT, tools=tools, messages=messages,
-    )
-    if response.stop_reason != "tool_use":                            # 2: stop rule 1: Claude is finished
-        break
+    for round_number in range(1, MAX_ROUNDS + 1):
+        response = client.messages.create(
+            model=MODEL, max_tokens=500, system=SYSTEM_PROMPT, tools=tools, messages=messages,
+        )
+        if response.stop_reason != "tool_use":
+            break
 
-    messages.append({"role": "assistant", "content": response.content})
-    tool_results = []
+        messages.append({"role": "assistant", "content": response.content})
+        tool_results = []
+        for block in response.content:
+            if block.type == "tool_use":
+                print("Round", round_number, "→", block.name, block.input)
+                if block.name == "search_help_docs":
+                    result = search_help_docs(block.input["query"])
+                elif block.name == "save_triaged_ticket":
+                    i = block.input
+                    result = save_triaged_ticket(i["ticket_id"], i["ticket"], i["priority"], i["category"], i["summary"])
+                else:
+                    result = {"error": "Unknown tool: " + block.name}
+                print("   Result:", result)
+                tool_results.append({
+                    "type": "tool_result",
+                    "tool_use_id": block.id,
+                    "content": json.dumps(result),
+                })
+        messages.append({"role": "user", "content": tool_results})
+
+    final_text = ""
     for block in response.content:
-        if block.type == "tool_use":
-            print("Round", round_number, "→", block.name, block.input)
-            if block.name == "search_help_docs":
-                result = search_help_docs(block.input["query"])
-            elif block.name == "save_triaged_ticket":
-                i = block.input
-                result = save_triaged_ticket(i["ticket_id"], i["ticket"], i["priority"], i["category"], i["summary"])
-            else:
-                result = {"error": "Unknown tool: " + block.name}
-            print("   Result:", result)
-            tool_results.append({
-                "type": "tool_result",
-                "tool_use_id": block.id,
-                "content": json.dumps(result),
-            })
-    messages.append({"role": "user", "content": tool_results})
+        if block.type == "text":
+            final_text = final_text + block.text
+    print("Final answer:", final_text)
+    return final_text                                              # 2: send the answer back to the caller
 
-for block in response.content:
-    if block.type == "text":
-        print("Final answer:", block.text)
+if __name__ == "__main__":
+    run_agent("New ticket T-104: Our test runs stop after 30 minutes with a timeout error.")
