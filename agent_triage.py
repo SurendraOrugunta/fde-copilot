@@ -27,8 +27,11 @@ SYSTEM_PROMPT = (
     "P2 = a feature is broken, or there is a workaround. "
     "P3 = a question or a small issue. "
     "Never change existing tickets. "
+    "A workaround counts only if the customer says something already works, for example it passes on retry. A fix suggested by the help docs is not a workaround. If there is a workaround, the priority is P2, even when the number of affected users is unknown. Only when there is no workaround and you cannot tell whether a problem is P1 or P2, do not save the ticket. Instead, ask the customer one short question to get the missing information. "
     "Final answer: plain text, max 3 short sentences, no Markdown."
 )
+
+
 
 # ---- Tool 1 (read): help docs from ChromaDB ----
 def search_help_docs(query):
@@ -132,4 +135,4 @@ def run_agent(new_ticket, ask_human=False):          # 1: the default: don't ask
     return final_text                                              # 2: send the answer back to the caller
 
 if __name__ == "__main__":
-        run_agent("New ticket T-108: Users get a 401 error when calling the API since this morning.", ask_human=True)
+        run_agent("New ticket T-109: Users get a 401 error when calling the API since this morning.", ask_human=True)

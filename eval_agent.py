@@ -5,6 +5,7 @@ test_cases = [
     {"ticket_id": "T-105", "message": "Nobody in our company can open the app since 9 AM. Production is down.", "expected": "P1"},
     {"ticket_id": "T-106", "message": "How do I run tests in parallel?", "expected": "P3"},
     {"ticket_id": "T-107", "message": "Element not found errors on the checkout page, but tests pass on retry.", "expected": "P2"},
+    {"ticket_id": "T-109", "message": "Users get a 401 error when calling the API since this morning.", "expected": "NOT SAVED"},
 ]
 
 # ---- setup: remove old test rows, so every run starts clean ----
