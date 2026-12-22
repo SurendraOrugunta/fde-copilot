@@ -1,10 +1,10 @@
 import chromadb
 from sentence_transformers import SentenceTransformer
+from help_search import THRESHOLD
 
 embedder = SentenceTransformer("all-MiniLM-L6-v2")
 db = chromadb.PersistentClient(path="chroma_db")
 collection = db.get_collection(name="help_docs")
-THRESHOLD = 0.35
 
 # Test cases: question + expected chunk ID (None = should escalate)
 test_cases = [
