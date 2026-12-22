@@ -26,11 +26,17 @@ CATEGORIES = ["login", "api", "timeout", "locator", "export", "parallel", "accou
 # ---- Tool 1 (read): help docs from ChromaDB ----
 def search_help_docs(query):
     vector = embedder.encode(query)
-    results = collection.query(query_embeddings=[vector.tolist()], n_results=1)
-    score = 1 - results["distances"][0][0]
-    if score < THRESHOLD:
+    results = collection.query(query_embeddings=[vector.tolist()], n_results=3)   # 1
+
+    articles = []
+    for i in range(len(results["documents"][0])):
+        score = 1 - results["distances"][0][i]                                    # 2
+        if score >= THRESHOLD:                                                     # 3
+            articles.append({"article": results["documents"][0][i], "score": round(score, 2)})   # 4
+
+    if len(articles) == 0:
         return {"result": "No matching help article found"}
-    return {"article": results["documents"][0][0], "score": round(score, 2)}
+    return {"articles": articles}
 
 
 # ---- Tool 2 (write): save a new ticket to SQLite ----
