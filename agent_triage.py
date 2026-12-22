@@ -2,42 +2,22 @@ import json
 import sqlite3
 from pathlib import Path
 
-import chromadb
+
 from anthropic import Anthropic
 from dotenv import load_dotenv
-from sentence_transformers import SentenceTransformer
+
 
 from prompts import TRIAGE_PROMPT
+from help_search import search_help_docs
 
 BASE_DIR = Path(__file__).parent
 DB_PATH = BASE_DIR / "fde.db"
-CHROMA_PATH = BASE_DIR / "chroma_db"
 
 load_dotenv()
 client = Anthropic()
 MODEL = "claude-haiku-5-5"
-embedder = SentenceTransformer("all-MiniLM-L6-v2")
-collection = chromadb.PersistentClient(path=str(CHROMA_PATH)).get_collection(name="help_docs")
-THRESHOLD = 0.30
 MAX_ROUNDS = 5
 CATEGORIES = ["login", "api", "timeout", "locator", "export", "parallel", "account", "outage", "other"]
-
-
-# ---- Tool 1 (read): help docs from ChromaDB ----
-def search_help_docs(query):
-    vector = embedder.encode(query)
-    results = collection.query(query_embeddings=[vector.tolist()], n_results=3)   # 1
-
-    articles = []
-    for i in range(len(results["documents"][0])):
-        score = 1 - results["distances"][0][i]                                    # 2
-        if score >= THRESHOLD:                                                     # 3
-            articles.append({"article": results["documents"][0][i], "score": round(score, 2)})   # 4
-
-    if len(articles) == 0:
-        return {"result": "No matching help article found"}
-    return {"articles": articles}
-
 
 # ---- Tool 2 (write): save a new ticket to SQLite ----
 def save_triaged_ticket(ticket_id, ticket, priority, category, summary):
