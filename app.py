@@ -28,8 +28,8 @@ if clicked:
         steps = []
         drafts = []
         with st.spinner("The agent is working..."):
-            answer = run_agent("New ticket " + ticket_id + ": " + ticket, steps=steps, drafts=drafts)   # 1
-        st.session_state["result"] = {"answer": answer, "steps": steps, "drafts": drafts}            # remember it
+            answer = run_agent("New ticket " + ticket_id + ": " + ticket, steps=steps, drafts=drafts)
+        st.session_state["result"] = {"answer": answer, "steps": steps, "drafts": drafts}
 
 result = st.session_state.get("result")
 if result is not None:
@@ -47,9 +47,9 @@ if result is not None:
                 st.error(saved["error"])
             st.session_state["result"] = None
 
-        if st.button("Reject"):
+        elif st.button("Reject"):
             st.warning("Rejected. Nothing was saved.")
-            st.session_state["result"] = None                                                         # 2
+            st.session_state["result"] = None
     else:
         st.warning(result["answer"])                    # the agent has a question
 
