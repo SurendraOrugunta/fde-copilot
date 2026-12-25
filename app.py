@@ -24,9 +24,15 @@ if clicked:
     elif is_saved(ticket_id):                         # 1: which ID do we check?
         st.error(ticket_id + " already exists. Please use a new ID.")
     else:
+        steps = []                                  # an empty notebook
         with st.spinner("The agent is working..."):
-            answer = run_agent("New ticket " + ticket_id + ": " + ticket)
-        if is_saved(ticket_id):                      # 2: which function checks the database?
+            answer = run_agent("New ticket " + ticket_id + ": " + ticket, steps=steps)   # 1: give the notebook to the agent
+        if is_saved(ticket_id):
             st.success(answer)
         else:
-            st.warning(answer)                      # 3: the yellow box
+            st.warning(answer)
+
+        with st.expander("See the agent's steps"):
+            for step in steps:                        # 2: read the notebook, one step at a time
+                st.write("Tool:", step["tool"])
+                st.json({"input": step["input"], "result": step["result"]})

@@ -67,7 +67,7 @@ tools = [
 ]
 
 
-def run_agent(new_ticket, ask_human=False):
+def run_agent(new_ticket, ask_human=False, steps=None):
     print("Ticket:", new_ticket)
     messages = [{"role": "user", "content": new_ticket}]
 
@@ -99,10 +99,12 @@ def run_agent(new_ticket, ask_human=False):
                 else:
                     result = {"error": "Unknown tool: " + block.name}
                 print("   Result:", result)
+                if steps is not None:
+                    steps.append({"tool": block.name, "input": block.input, "result": result})
                 tool_results.append({
                     "type": "tool_result",
                     "tool_use_id": block.id,
-                    "content": json.dumps(result),
+                    "content": json.dumps(result),  
                 })
         messages.append({"role": "user", "content": tool_results})
 
