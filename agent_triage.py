@@ -67,7 +67,7 @@ tools = [
 ]
 
 
-def run_agent(new_ticket, ask_human=False, steps=None):
+def run_agent(new_ticket, ask_human=False, steps=None, drafts=None):
     print("Ticket:", new_ticket)
     messages = [{"role": "user", "content": new_ticket}]
 
@@ -85,6 +85,9 @@ def run_agent(new_ticket, ask_human=False, steps=None):
                 print("Round", round_number, "→", block.name, block.input)
                 if block.name == "search_help_docs":
                     result = search_help_docs(block.input["query"])
+                elif block.name == "save_triaged_ticket" and drafts is not None:
+                    drafts.append(block.input)
+                    result = {"status": "Draft ready. A human must approve it. It is NOT saved yet."}
                 elif block.name == "save_triaged_ticket":
                     i = block.input
                     approved = True

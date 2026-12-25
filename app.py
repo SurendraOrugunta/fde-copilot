@@ -2,37 +2,58 @@ import sqlite3
 
 import streamlit as st
 
-from agent_triage import run_agent, DB_PATH
+from agent_triage import run_agent, save_triaged_ticket, DB_PATH
 
 
 def is_saved(ticket_id):
     conn = sqlite3.connect(DB_PATH)
     row = conn.execute("SELECT ticket_id FROM triaged_tickets WHERE ticket_id = ?", (ticket_id,)).fetchone()
     conn.close()
-    return row is not None                      # True = found, False = not found
+    return row is not None
 
 
 st.title("FDE Copilot")
 
-ticket_id = st.text_input("Ticket ID", value="T-201")
+ticket_id = st.text_input("Ticket ID", value="T-205")
 ticket = st.text_area("Paste a support ticket")
 clicked = st.button("Analyze Ticket")
 
 if clicked:
+    st.session_state["result"] = None                   # forget the old ticket
     if ticket.strip() == "":
         st.warning("Please enter a ticket first.")
-    elif is_saved(ticket_id):                         # 1: which ID do we check?
+    elif is_saved(ticket_id):
         st.error(ticket_id + " already exists. Please use a new ID.")
     else:
-        steps = []                                  # an empty notebook
+        steps = []
+        drafts = []
         with st.spinner("The agent is working..."):
-            answer = run_agent("New ticket " + ticket_id + ": " + ticket, steps=steps)   # 1: give the notebook to the agent
-        if is_saved(ticket_id):
-            st.success(answer)
-        else:
-            st.warning(answer)
+            answer = run_agent("New ticket " + ticket_id + ": " + ticket, steps=steps, drafts=drafts)   # 1
+        st.session_state["result"] = {"answer": answer, "steps": steps, "drafts": drafts}            # remember it
 
-        with st.expander("See the agent's steps"):
-            for step in steps:                        # 2: read the notebook, one step at a time
-                st.write("Tool:", step["tool"])
-                st.json({"input": step["input"], "result": step["result"]})
+result = st.session_state.get("result")
+if result is not None:
+    if len(result["drafts"]) > 0:
+        draft = result["drafts"][0]
+        st.info(result["answer"])
+        st.write("Priority:", draft["priority"], "| Category:", draft["category"])
+        st.write("Summary:", draft["summary"])
+
+        if st.button("Approve and save"):
+            saved = save_triaged_ticket(draft["ticket_id"], draft["ticket"], draft["priority"], draft["category"], draft["summary"])
+            if "saved" in saved:
+                st.success(draft["ticket_id"] + " is saved.")
+            else:
+                st.error(saved["error"])
+            st.session_state["result"] = None
+
+        if st.button("Reject"):
+            st.warning("Rejected. Nothing was saved.")
+            st.session_state["result"] = None                                                         # 2
+    else:
+        st.warning(result["answer"])                    # the agent has a question
+
+    with st.expander("See the agent's steps"):
+        for step in result["steps"]:
+            st.write("Tool:", step["tool"])
+            st.json({"input": step["input"], "result": step["result"]})
