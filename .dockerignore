@@ -1,0 +1,14 @@
+# Secrets
+.env
+
+# Mac's Python packages (the container installs its own)
+.venv
+
+# Not needed in the image
+.git
+__pycache__
+
+# Data: we'll connect it when we run the container
+*.db
+chroma_db
+
