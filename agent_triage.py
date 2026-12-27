@@ -13,6 +13,14 @@ from help_search import search_help_docs
 BASE_DIR = Path(__file__).parent
 DB_PATH = BASE_DIR / "fde.db"
 
+
+conn = sqlite3.connect(DB_PATH)
+conn.execute(
+    "CREATE TABLE IF NOT EXISTS triaged_tickets "
+    "(id INTEGER PRIMARY KEY, ticket_id TEXT UNIQUE, ticket TEXT, priority TEXT, category TEXT, summary TEXT)"
+)
+conn.close()
+
 load_dotenv()
 client = Anthropic()
 MODEL = "claude-haiku-5-5"

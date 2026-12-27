@@ -8,7 +8,15 @@ THRESHOLD = 0.30
 MAX_ARTICLES = 3
 
 embedder = SentenceTransformer("all-MiniLM-L6-v2")
-collection = chromadb.PersistentClient(path=str(CHROMA_PATH)).get_collection(name="help_docs")
+client = chromadb.PersistentClient(path=str(CHROMA_PATH))
+collection = client.get_or_create_collection(name="help_docs", metadata={"hnsw:space": "cosine"})
+
+if collection.count() == 0:
+    chunks = (Path(__file__).parent / "help_doc.txt").read_text().split("\n\n")
+    ids = []
+    for i in range(len(chunks)):
+        ids.append("chunk-" + str(i))
+    collection.upsert(ids=ids, documents=chunks, embeddings=embedder.encode(chunks).tolist())
 
 
 def search_help_docs(query):
