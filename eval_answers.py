@@ -1,13 +1,11 @@
-import chromadb
 from dotenv import load_dotenv
 from anthropic import Anthropic
-from sentence_transformers import SentenceTransformer
+
+from help_search import search_help_docs
 
 load_dotenv()
 client = Anthropic()
 MODEL = "claude-haiku-5-5"
-embedder = SentenceTransformer("all-MiniLM-L6-v2")
-THRESHOLD = 0.30
 
 SYSTEM_PROMPT = (
     "You are a Testsigma support assistant. "
@@ -16,9 +14,6 @@ SYSTEM_PROMPT = (
     "Speak directly to the customer. Don't mention the document. "
     "Answer in 1 or 2 short sentences, max 20 words."
 )
-
-db = chromadb.PersistentClient(path="chroma_db")
-collection = db.get_collection(name="help_docs")
 
 # must_include = a key phrase the answer must contain (None = should escalate)
 test_cases = [
@@ -34,15 +29,15 @@ passed = 0
 
 for case in test_cases:
     question = case["question"]
-    question_vector = embedder.encode(question)
-    results = collection.query(query_embeddings=[question_vector.tolist()], n_results=1)
-    score = 1 - results["distances"][0][0]
-    best_chunk = results["documents"][0][0]
+    found = search_help_docs(question)
 
-    if score < THRESHOLD:
-        answer = None                                  # 1: escalated → no answer
+    if "articles" not in found:
+        answer = None                                  # escalated, no answer
     else:
-        prompt = "Document: " + best_chunk + "\nQuestion: " + question
+        text = ""
+        for item in found["articles"]:
+            text = text + item["article"] + "\n\n"
+        prompt = "Document: " + text + "Question: " + question
         response = client.messages.create(
             model=MODEL,
             max_tokens=200,
