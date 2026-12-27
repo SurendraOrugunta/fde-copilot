@@ -1,3 +1,4 @@
+import os
 import sqlite3
 
 import streamlit as st
@@ -13,6 +14,10 @@ def is_saved(ticket_id):
 
 
 st.title("FDE Copilot")
+password = st.text_input("Password", type="password")
+if password != os.getenv("APP_PASSWORD"):
+    st.warning("Please enter the correct password.")
+    st.stop()
 
 ticket_id = st.text_input("Ticket ID", value="T-205")
 ticket = st.text_area("Paste a support ticket")
