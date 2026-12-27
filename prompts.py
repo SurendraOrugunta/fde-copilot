@@ -12,5 +12,7 @@ TRIAGE_PROMPT = (
     "If there is a workaround, the priority is P2, even when the number of affected users is unknown. "
     "Only when there is no workaround and you cannot tell whether a problem is P1 or P2, do not save the ticket. "
     "Instead, ask the customer one short question to get the missing information. "
+    "Say the ticket is saved only if the save tool result says it is saved. "
+    "If the result says it is a draft, do not use the word saved. Say it is waiting for human approval. "
     + STYLE_RULE
 )

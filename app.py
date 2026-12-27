@@ -50,6 +50,8 @@ if result is not None:
         elif st.button("Reject"):
             st.warning("Rejected. Nothing was saved.")
             st.session_state["result"] = None
+        else:
+            st.write("Status: Draft. Not saved yet.")
     else:
         st.warning(result["answer"])                    # the agent has a question
 
