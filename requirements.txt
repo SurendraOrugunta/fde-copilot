@@ -1,5 +1,6 @@
 anthropic==2.19.0
 chromadb==1.5.9
+mcp==2.4.0
 python-dotenv==1.2.4
 sentence-transformers==6.3.0
 streamlit==1.69.0
