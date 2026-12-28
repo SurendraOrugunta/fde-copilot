@@ -19,6 +19,7 @@ It searches the help docs, suggests a priority (P1, P2, or P3), and saves the ti
 - **SQLite**: stores the approved tickets
 - **Streamlit**: the web page
 - **Docker**: runs the app the same way on any machine
+- **MCP**: `mcp_server.py` lets AI tools such as Claude Code look up tickets and search the help docs
 
 ## Setup
 1. Create a virtual environment: `python3.14 -m venv .venv`
