@@ -26,3 +26,13 @@ It searches the help docs, suggests a priority (P1, P2, or P3), and saves the ti
 3. Install the packages: `pip install -r requirements.txt`
 4. Copy `.env.example` to `.env`, and add your API key and an app password
 5. Run the app: `streamlit run app.py --server.address localhost`
+
+## Testing
+- `eval_agent.py` checks that the agent chooses the right priority (4 of 4 cases pass).
+- `eval_answers.py` checks the answers from the help docs (6 of 6 cases pass).
+- I run the tests several times after each prompt change, because AI answers can change between runs.
+
+## Limits and next steps
+- The help docs are a small sample, and all the tickets are made up.
+- Tickets saved in the live demo may be lost when the app restarts. For real use, I would use a hosted database.
+- The demo has one shared password. For real users, I would add single sign-on.
